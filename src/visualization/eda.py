@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import matplotlib
@@ -39,7 +38,7 @@ def plot_hourly_pattern(df):
     plt.title("Average Electricity Consumption by Hour")
     plt.xlabel("Hour of Day")
     plt.ylabel("Average Active Power (kW)")
-    plt.xticks(range(0, 24))
+    plt.xticks(range(24))
     plt.grid(True)
     plt.tight_layout()
     plt.savefig(OUTPUT_DIR / "hourly_consumption.png")
@@ -91,6 +90,45 @@ def plot_missing_data(df):
     plt.close()
 
 
+def print_numerical_analysis(df):
+    power = df["Global_active_power"]
+
+    print("\n===== BASIC STATISTICS =====")
+    print("Average active power:", power.mean())
+    print("Maximum active power:", power.max())
+    print("Minimum active power:", power.min())
+
+    print("\n===== WEEKLY CONSUMPTION =====")
+
+    weekly = df.groupby(df.index.day_of_week)[
+        "Global_active_power"
+    ].mean()
+
+    weekly.index = [
+        "Monday", "Tuesday", "Wednesday",
+        "Thursday", "Friday", "Saturday", "Sunday"
+    ]
+
+    print(weekly.to_string())
+
+    print("\n===== MONTHLY CONSUMPTION =====")
+
+    monthly = power.resample("MS").mean()
+    print(monthly.to_string())
+
+    print("\n===== MISSING DATA ANALYSIS =====")
+
+    missing_rows = power.isna().sum()
+    total_rows = len(power)
+    missing_percentage = (missing_rows / total_rows) * 100
+
+    print("Missing hourly rows:", missing_rows)
+    print(f"Missing percentage: {missing_percentage:.2f}%")
+
+    print("\nMissing values by month:")
+    print(power.isna().resample("MS").sum().to_string())
+
+
 def main():
     print("Loading hourly dataset...")
 
@@ -106,11 +144,7 @@ def main():
     plot_monthly_pattern(df)
     plot_missing_data(df)
 
-    print("\n===== EDA SUMMARY =====")
-    print("Average active power:", df["Global_active_power"].mean())
-    print("Maximum active power:", df["Global_active_power"].max())
-    print("Minimum active power:", df["Global_active_power"].min())
-    print("Total missing hourly rows:", df["Global_active_power"].isna().sum())
+    print_numerical_analysis(df)
 
     print("\nCharts saved in:", OUTPUT_DIR)
     print("EDA completed successfully!")
